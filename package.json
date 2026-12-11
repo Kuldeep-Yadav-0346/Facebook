@@ -9,7 +9,15 @@
     "start": "pm2 start ecosystem.config.cjs --env production",
     "stop": "pm2 stop ecosystem.config.cjs",
     "reload": "pm2 reload ecosystem.config.cjs",
-    "monit": "pm2 monit"
+    "monit": "pm2 monit",
+   "prepare": "husky",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write ."
+  },
+  "lint-staged": {
+    "*.{js,ts,cjs,mjs,jsx,tsx,json}": [
+      "biome check --write --no-errors-on-unmatched"
+    ]
   },
   "keywords": [],
   "author": "",
@@ -30,5 +38,12 @@
     "pm2": "^7.1.4",
     "redis": "^6.4.0",
     "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0"
   }
 }

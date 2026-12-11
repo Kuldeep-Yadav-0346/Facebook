@@ -64,7 +64,9 @@ export const UseraAddfriend = async (req, res) => {
 
 export const GetUserfriend = async (req, res) => {
   try {
-    const { user_id, status = "accepted" } = req.query;
+    const user_id = req.user.id || req.query.user_id;
+    const { status = "accepted" } = req.query.status;
+   
 
     if (!user_id) {
       return res.status(400).json({ message: "user_id query parameter is required" });
@@ -77,21 +79,39 @@ export const GetUserfriend = async (req, res) => {
 
     const pool = await DBconnection();
     const [rows] = await pool.query(
-      `SELECT 
-        f.id AS friendship_id,
-        f.status,
-        f.user_id AS requester_id,
-        f.friend_id AS receiver_id,
-        f.created_at,
-        u.id AS friend_user_id,
-        u.username,
-        u.name,
-        u.avatar_url,
-        u.bio
-      FROM friends f
-      JOIN users u ON u.id = IF(f.user_id = ?, f.friend_id, f.user_id)
-      WHERE (f.user_id = ? OR f.friend_id = ?) AND f.status = ?
-      ORDER BY f.created_at DESC`,
+     ` SELECT 
+  f.id AS friendship_id,
+  f.status,
+  f.user_id AS requester_id,
+  f.friend_id AS receiver_id,
+  f.created_at,
+  u.id AS friend_user_id,
+  u.username,
+  u.name,
+  u.avatar_url,
+  u.bio
+FROM friends f
+JOIN users u ON u.id = f.friend_id
+WHERE f.user_id = ? 
+  AND f.status = ?
+
+UNION ALL
+
+SELECT 
+  f.id AS friendship_id,
+  f.status,
+  f.user_id AS requester_id,
+  f.friend_id AS receiver_id,
+  f.created_at,
+  u.id AS friend_user_id,
+  u.username,
+  u.name,
+  u.avatar_url,
+  u.bio
+FROM friends f
+JOIN users u ON u.id = f.user_id
+WHERE f.friend_id = ?
+  AND f.status = ?`,
       [user_id, user_id, user_id, status]
     );
 
@@ -160,7 +180,7 @@ export const UserUpdatefriend = async (req, res) => {
 export const UserDeletefriend = async (req, res) => {
   try {
     const id = req.body?.id || req.query?.id;
-    const user_id = req.body?.user_id || req.query?.user_id;
+    const user_id = req.user.id || req.query?.user_id;
     const friend_id = req.body?.friend_id || req.query?.friend_id;
 
     if (!id && (!user_id || !friend_id)) {
@@ -206,7 +226,7 @@ export const UserSearchfriend = async (req, res) => {
     }
 
     const pool = await DBconnection();
-    await ensureFriendsTable(pool);
+ 
 
     const searchTerm = `%${query.trim()}%`;
 
