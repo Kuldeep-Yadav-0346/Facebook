@@ -70,24 +70,28 @@ export const GetUserfriend = async (req, res) => {
       return res.status(400).json({ message: "user_id query parameter is required" });
     }
 
-    const pool = await DBconnection();
-    await ensureFriendsTable(pool);
+    const allowedStatuses = ["pending", "accepted", "blocked"];
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ message: "Invalid status parameter" });
+    }
 
+    const pool = await DBconnection();
     const [rows] = await pool.query(
       `SELECT 
-         f.id AS friendship_id,
-         f.status,
-         f.user_id AS requester_id,
-         f.friend_id AS receiver_id,
-         f.created_at,
-         u.id AS friend_user_id,
-         u.username,
-         u.name,
-         u.avatar_url,
-         u.bio
-       FROM friends f
-       JOIN users u ON u.id = IF(f.user_id = ?, f.friend_id, f.user_id)
-       WHERE (f.user_id = ? OR f.friend_id = ?) AND f.status = ?`,
+        f.id AS friendship_id,
+        f.status,
+        f.user_id AS requester_id,
+        f.friend_id AS receiver_id,
+        f.created_at,
+        u.id AS friend_user_id,
+        u.username,
+        u.name,
+        u.avatar_url,
+        u.bio
+      FROM friends f
+      JOIN users u ON u.id = IF(f.user_id = ?, f.friend_id, f.user_id)
+      WHERE (f.user_id = ? OR f.friend_id = ?) AND f.status = ?
+      ORDER BY f.created_at DESC`,
       [user_id, user_id, user_id, status]
     );
 
@@ -96,10 +100,14 @@ export const GetUserfriend = async (req, res) => {
       friends: rows,
     });
   } catch (error) {
-    console.error("Error in GetUserfriend:", error);
-    return res.status(500).json({ message: "Internal server error", error: error.message });
+    console.error("Error in getUserFriends:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+      error: error.message,
+    });
   }
 };
+
 
 export const UserUpdatefriend = async (req, res) => {
   try {
