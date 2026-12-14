@@ -9,7 +9,7 @@ import {
 	UserJoinGroup,
 	UserUpdateGroup,
 } from "../controllers/group.comtrollers.js";
-import memberRouter from "./member.routes.js";
+import memberRouter from "./members.routes.js";
 
 const groupRouter = Router();
 

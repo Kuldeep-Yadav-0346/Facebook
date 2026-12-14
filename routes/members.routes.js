@@ -7,7 +7,7 @@ import {
 	RemoveGroupMember,
 	RequestToJoinGroup,
 	UpdateMemberRole,
-} from "../controllers/member.controller.js";
+} from "../controllers/members.controller.js";
 
 const memberRouter = Router({ mergeParams: true });
 

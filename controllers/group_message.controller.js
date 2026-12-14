@@ -2,7 +2,7 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { DBconnection } from "../db/DbConnection.js";
-import { scanAndQueueInactiveGroups } from "../jobs/groupCleanup.job.js";
+
 
 export const ensureMessageAndActivityTables = async (pool) => {
   await pool.query(`
