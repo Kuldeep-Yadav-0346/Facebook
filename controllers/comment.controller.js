@@ -2,18 +2,18 @@ import crypto from "crypto";
 import { DBconnection } from "../db/DbConnection.js";
 
 export const UserCreatecomment = async (req, res) => {
-  try {
-    const { post_id, user_id, content, parent_comment_id } = req.body;
+	try {
+		const { post_id, user_id, content, parent_comment_id } = req.body;
 
-    if (!post_id || !user_id || !content) {
-      return res.status(400).json({
-        message: "post_id, user_id, and content are required",
-      });
-    }
+		if (!post_id || !user_id || !content) {
+			return res.status(400).json({
+				message: "post_id, user_id, and content are required",
+			});
+		}
 
-    const pool = await DBconnection();
+		const pool = await DBconnection();
 
-    await pool.query(`
+		await pool.query(`
       CREATE TABLE IF NOT EXISTS comments (
         id VARCHAR(255) PRIMARY KEY,
         post_id VARCHAR(255) NOT NULL,
@@ -28,89 +28,89 @@ export const UserCreatecomment = async (req, res) => {
       )
     `);
 
-    const commentId = crypto.randomUUID();
+		const commentId = crypto.randomUUID();
 
-    await pool.query(
-      `INSERT INTO comments (id, post_id, parent_comment_id, user_id, content) VALUES (?, ?, ?, ?, ?)`,
-      [commentId, post_id, parent_comment_id || null, user_id, content]
-    );
+		await pool.query(
+			`INSERT INTO comments (id, post_id, parent_comment_id, user_id, content) VALUES (?, ?, ?, ?, ?)`,
+			[commentId, post_id, parent_comment_id || null, user_id, content],
+		);
 
-    return res.status(201).json({
-      message: "Comment created successfully",
-      comment_id: commentId,
-    });
-  } catch (error) {
-    if (error.code === "ER_NO_REFERENCED_ROW_2") {
-      return res.status(404).json({
-        message: "Referenced post, user, or parent comment not found",
-      });
-    }
-    return res.status(500).json({ message: error.message });
-  }
+		return res.status(201).json({
+			message: "Comment created successfully",
+			comment_id: commentId,
+		});
+	} catch (error) {
+		if (error.code === "ER_NO_REFERENCED_ROW_2") {
+			return res.status(404).json({
+				message: "Referenced post, user, or parent comment not found",
+			});
+		}
+		return res.status(500).json({ message: error.message });
+	}
 };
 
 export const UserDeletecomment = async (req, res) => {
-  try {
-    const comment_id = req.params.id || req.body?.comment_id;
+	try {
+		const comment_id = req.params.id || req.body?.comment_id;
 
-    if (!comment_id) {
-      return res.status(400).json({ message: "comment_id is required" });
-    }
+		if (!comment_id) {
+			return res.status(400).json({ message: "comment_id is required" });
+		}
 
-    const pool = await DBconnection();
+		const pool = await DBconnection();
 
-    const [result] = await pool.query(
-      `DELETE FROM comments WHERE id = ?`,
-      [comment_id]
-    );
+		const [result] = await pool.query(`DELETE FROM comments WHERE id = ?`, [
+			comment_id,
+		]);
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: "Comment not found" });
-    }
+		if (result.affectedRows === 0) {
+			return res.status(404).json({ message: "Comment not found" });
+		}
 
-    return res.status(200).json({
-      message: "Comment deleted successfully",
-      comment_id,
-    });
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
-  }
+		return res.status(200).json({
+			message: "Comment deleted successfully",
+			comment_id,
+		});
+	} catch (error) {
+		return res.status(500).json({ message: error.message });
+	}
 };
 
 export const UserUpdateComment = async (req, res) => {
-  try {
-    const comment_id = req.params.id || req.body?.comment_id;
-    const { content } = req.body;
+	try {
+		const comment_id = req.params.id || req.body?.comment_id;
+		const { content } = req.body;
 
-    if (!comment_id) {
-      return res.status(400).json({ message: "comment_id is required" });
-    }
+		if (!comment_id) {
+			return res.status(400).json({ message: "comment_id is required" });
+		}
 
-    if (!content || content.trim() === "") {
-      return res.status(400).json({ message: "Valid content is required to update" });
-    }
+		if (!content || content.trim() === "") {
+			return res
+				.status(400)
+				.json({ message: "Valid content is required to update" });
+		}
 
-    const pool = await DBconnection();
+		const pool = await DBconnection();
 
-    const [existing] = await pool.query(
-      `SELECT * FROM comments WHERE id = ?`,
-      [comment_id]
-    );
+		const [existing] = await pool.query(`SELECT * FROM comments WHERE id = ?`, [
+			comment_id,
+		]);
 
-    if (existing.length === 0) {
-      return res.status(404).json({ message: "Comment not found" });
-    }
+		if (existing.length === 0) {
+			return res.status(404).json({ message: "Comment not found" });
+		}
 
-    await pool.query(
-      `UPDATE comments SET content = ? WHERE id = ?`,
-      [content, comment_id]
-    );
+		await pool.query(`UPDATE comments SET content = ? WHERE id = ?`, [
+			content,
+			comment_id,
+		]);
 
-    return res.status(200).json({
-      message: "Comment updated successfully",
-      comment_id,
-    });
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
-  }
+		return res.status(200).json({
+			message: "Comment updated successfully",
+			comment_id,
+		});
+	} catch (error) {
+		return res.status(500).json({ message: error.message });
+	}
 };

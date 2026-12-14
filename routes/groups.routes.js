@@ -1,15 +1,15 @@
 import { Router } from "express";
-import memberRouter from "./member.routes.js";
 import {
-  UserCreateGroup,
-  UserJoinGroup,
-  UserExitsGroup,
-  UserDeleteGroup,
-  UserUpdateGroup,
-  GetUserGroups,
-  GetGroupDetails,
-  SearchGroups,
+	GetGroupDetails,
+	GetUserGroups,
+	SearchGroups,
+	UserCreateGroup,
+	UserDeleteGroup,
+	UserExitsGroup,
+	UserJoinGroup,
+	UserUpdateGroup,
 } from "../controllers/group.comtrollers.js";
+import memberRouter from "./member.routes.js";
 
 const groupRouter = Router();
 

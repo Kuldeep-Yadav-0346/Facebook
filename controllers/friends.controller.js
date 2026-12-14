@@ -1,5 +1,5 @@
+import crypto from "node:crypto";
 import { DBconnection } from "../db/DbConnection.js";
-import crypto from "crypto";
 
 const ensureFriendsTable = async (pool) => {
   await pool.query(`
@@ -19,23 +19,26 @@ const ensureFriendsTable = async (pool) => {
 
 export const UseraAddfriend = async (req, res) => {
   try {
-    const { user_id, friend_id, status = "pending" } = req.body;
+    const user_id = req.user?.id || req.body?.user_id;
+    const { friend_id, status = "pending" } = req.body;
 
     if (!user_id || !friend_id) {
-      return res.status(400).json({ message: "user_id and friend_id are required" });
+      return res
+        .status(400)
+        .json({ message: "user_id and friend_id are required" });
     }
 
     if (user_id === friend_id) {
-      return res.status(400).json({ message: "You cannot add yourself as a friend" });
+      return res
+        .status(400)
+        .json({ message: "You cannot add yourself as a friend" });
     }
 
     const pool = await DBconnection();
     await ensureFriendsTable(pool);
 
     const [existing] = await pool.query(
-      `SELECT * FROM friends 
-       WHERE (user_id = ? AND friend_id = ?) 
-          OR (user_id = ? AND friend_id = ?)`,
+      `SELECT * FROM friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`,
       [user_id, friend_id, friend_id, user_id]
     );
 
@@ -58,18 +61,21 @@ export const UseraAddfriend = async (req, res) => {
     });
   } catch (error) {
     console.error("Error in UseraAddfriend:", error);
-    return res.status(500).json({ message: "Internal server error", error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Internal server error", error: error.message });
   }
 };
 
 export const GetUserfriend = async (req, res) => {
   try {
-    const user_id = req.user.id || req.query.user_id;
-    const { status = "accepted" } = req.query.status;
-   
+    const user_id = req.user?.id || req.query?.user_id;
+    const status = req.query?.status || "accepted";
 
     if (!user_id) {
-      return res.status(400).json({ message: "user_id query parameter is required" });
+      return res
+        .status(400)
+        .json({ message: "user_id parameter is required" });
     }
 
     const allowedStatuses = ["pending", "accepted", "blocked"];
@@ -78,41 +84,25 @@ export const GetUserfriend = async (req, res) => {
     }
 
     const pool = await DBconnection();
+    await ensureFriendsTable(pool);
+
     const [rows] = await pool.query(
-     ` SELECT 
-  f.id AS friendship_id,
-  f.status,
-  f.user_id AS requester_id,
-  f.friend_id AS receiver_id,
-  f.created_at,
-  u.id AS friend_user_id,
-  u.username,
-  u.name,
-  u.avatar_url,
-  u.bio
-FROM friends f
-JOIN users u ON u.id = f.friend_id
-WHERE f.user_id = ? 
-  AND f.status = ?
-
-UNION ALL
-
-SELECT 
-  f.id AS friendship_id,
-  f.status,
-  f.user_id AS requester_id,
-  f.friend_id AS receiver_id,
-  f.created_at,
-  u.id AS friend_user_id,
-  u.username,
-  u.name,
-  u.avatar_url,
-  u.bio
-FROM friends f
-JOIN users u ON u.id = f.user_id
-WHERE f.friend_id = ?
-  AND f.status = ?`,
-      [user_id, user_id, user_id, status]
+      `
+      SELECT 
+        f.id AS friendship_id, f.status, f.user_id AS requester_id, f.friend_id AS receiver_id, f.created_at,
+        u.id AS friend_user_id, u.username, u.name, u.avatar_url, u.bio
+      FROM friends f
+      JOIN users u ON u.id = f.friend_id
+      WHERE f.user_id = ? AND f.status = ?
+      UNION ALL
+      SELECT 
+        f.id AS friendship_id, f.status, f.user_id AS requester_id, f.friend_id AS receiver_id, f.created_at,
+        u.id AS friend_user_id, u.username, u.name, u.avatar_url, u.bio
+      FROM friends f
+      JOIN users u ON u.id = f.user_id
+      WHERE f.friend_id = ? AND f.status = ?
+      `,
+      [user_id, status, user_id, status]
     );
 
     return res.status(200).json({
@@ -120,7 +110,7 @@ WHERE f.friend_id = ?
       friends: rows,
     });
   } catch (error) {
-    console.error("Error in getUserFriends:", error);
+    console.error("Error in GetUserfriend:", error);
     return res.status(500).json({
       message: "Internal server error",
       error: error.message,
@@ -128,10 +118,10 @@ WHERE f.friend_id = ?
   }
 };
 
-
 export const UserUpdatefriend = async (req, res) => {
   try {
-    const { id, user_id, friend_id, status } = req.body;
+    const { id, friend_id, status } = req.body;
+    const user_id = req.user?.id || req.body?.user_id;
     const validStatuses = ["pending", "accepted", "declined", "blocked"];
 
     if (!status || !validStatuses.includes(status)) {
@@ -157,9 +147,7 @@ export const UserUpdatefriend = async (req, res) => {
       );
     } else {
       [result] = await pool.query(
-        `UPDATE friends SET status = ? 
-         WHERE (user_id = ? AND friend_id = ?) 
-            OR (user_id = ? AND friend_id = ?)`,
+        `UPDATE friends SET status = ? WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`,
         [status, user_id, friend_id, friend_id, user_id]
       );
     }
@@ -173,14 +161,16 @@ export const UserUpdatefriend = async (req, res) => {
     });
   } catch (error) {
     console.error("Error in UserUpdatefriend:", error);
-    return res.status(500).json({ message: "Internal server error", error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Internal server error", error: error.message });
   }
 };
 
 export const UserDeletefriend = async (req, res) => {
   try {
     const id = req.body?.id || req.query?.id;
-    const user_id = req.user.id || req.query?.user_id;
+    const user_id = req.user?.id || req.body?.user_id || req.query?.user_id;
     const friend_id = req.body?.friend_id || req.query?.friend_id;
 
     if (!id && (!user_id || !friend_id)) {
@@ -197,9 +187,7 @@ export const UserDeletefriend = async (req, res) => {
       [result] = await pool.query(`DELETE FROM friends WHERE id = ?`, [id]);
     } else {
       [result] = await pool.query(
-        `DELETE FROM friends 
-         WHERE (user_id = ? AND friend_id = ?) 
-            OR (user_id = ? AND friend_id = ?)`,
+        `DELETE FROM friends WHERE (user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?)`,
         [user_id, friend_id, friend_id, user_id]
       );
     }
@@ -213,42 +201,38 @@ export const UserDeletefriend = async (req, res) => {
     });
   } catch (error) {
     console.error("Error in UserDeletefriend:", error);
-    return res.status(500).json({ message: "Internal server error", error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Internal server error", error: error.message });
   }
 };
 
 export const UserSearchfriend = async (req, res) => {
   try {
-    const { user_id, query } = req.body;
+    const user_id = req.user?.id || req.body?.user_id || "";
+    const { query } = req.body;
 
     if (!query || !query.trim()) {
       return res.status(400).json({ message: "Search 'query' is required" });
     }
 
     const pool = await DBconnection();
- 
+    await ensureFriendsTable(pool);
 
     const searchTerm = `%${query.trim()}%`;
-
     const [users] = await pool.query(
-      `SELECT 
-         u.id,
-         u.username,
-         u.name,
-         u.avatar_url,
-         u.bio,
-         u.is_private,
-         f.id AS friendship_id,
-         f.status AS friendship_status,
-         f.user_id AS requester_id
-       FROM users u
-       LEFT JOIN friends f 
-         ON (f.user_id = ? AND f.friend_id = u.id) 
-         OR (f.friend_id = ? AND f.user_id = u.id)
-       WHERE (u.username LIKE ? OR u.name LIKE ?)
-         AND u.id != ?
-       LIMIT 20`,
-      [user_id || "", user_id || "", searchTerm, searchTerm, user_id || ""]
+      `
+      SELECT 
+        u.id, u.username, u.name, u.avatar_url, u.bio, u.is_private,
+        f.id AS friendship_id, f.status AS friendship_status, f.user_id AS requester_id
+      FROM users u
+      LEFT JOIN friends f 
+        ON (f.user_id = ? AND f.friend_id = u.id) 
+        OR (f.friend_id = ? AND f.user_id = u.id)
+      WHERE (u.username LIKE ? OR u.name LIKE ?) AND u.id != ?
+      LIMIT 20
+      `,
+      [user_id, user_id, searchTerm, searchTerm, user_id]
     );
 
     return res.status(200).json({
@@ -257,6 +241,8 @@ export const UserSearchfriend = async (req, res) => {
     });
   } catch (error) {
     console.error("Error in UserSearchfriend:", error);
-    return res.status(500).json({ message: "Internal server error", error: error.message });
+    return res
+      .status(500)
+      .json({ message: "Internal server error", error: error.message });
   }
 };

@@ -1,12 +1,12 @@
 import { Router } from "express";
 import {
-  GetGroupMembers,
-  GetPendingRequests,
-  RequestToJoinGroup,
-  AddGroupMember,
-  RemoveGroupMember,
-  UpdateMemberRole,
-  HandleJoinRequest,
+	AddGroupMember,
+	GetGroupMembers,
+	GetPendingRequests,
+	HandleJoinRequest,
+	RemoveGroupMember,
+	RequestToJoinGroup,
+	UpdateMemberRole,
 } from "../controllers/member.controller.js";
 
 const memberRouter = Router({ mergeParams: true });
