@@ -14,7 +14,7 @@ import FriendsRouter from "./routes/friends.routes.js";
 import LikesRouter from "./routes/likes.routes.js";
 import PostRoutes from "./routes/post.routes.js";
 import UserRoutes from "./routes/user.routes.js";
-import { initGroupSocket } from "./scokets/grops.scokets.js";
+import { initGroupSocket } from "./scokets/groups.scokets.js";
 
 config();
 const PORT = process.env.PORT || 3000;
