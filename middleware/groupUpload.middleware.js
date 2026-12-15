@@ -1,7 +1,7 @@
 import multer from "multer";
-import path from "path";
-import fs from "fs";
-import crypto from "crypto";
+import path from "node:path";
+import fs from "node:fs";
+import crypto from "node:crypto";
 
 const uploadDir = path.join(process.cwd(), "uploads", "group-media");
 if (!fs.existsSync(uploadDir)) {

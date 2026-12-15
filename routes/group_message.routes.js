@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   Membersendmessage,
-  MembersDeleteMassage,
+  MembersDeleteMessage,
   MemberEditmessage,
   MemberTagtomembers,
   GetGroupMessages,
@@ -17,7 +17,7 @@ gropmessage_Router.post(
   uploadGroupMedia.single("media"),
   Membersendmessage
 );
-gropmessage_Router.delete("/member/delete/message", MembersDeleteMassage);
+gropmessage_Router.delete("/member/delete/message", MembersDeleteMessage);
 gropmessage_Router.put("/member/edit/message", MemberEditmessage);
 gropmessage_Router.post("/member/@/member", MemberTagtomembers);
 gropmessage_Router.get("/group/:groupId/messages", GetGroupMessages);

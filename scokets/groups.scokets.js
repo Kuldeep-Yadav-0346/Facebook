@@ -1,31 +1,48 @@
 // socket/groupSocket.js
 import { Server } from "socket.io";
+import * as cookie from "cookie";
 import { DBconnection } from "../db/DbConnection.js";
+import { authMiddleware } from "../middleware/auth.middleware.js";
 
 let groupNamespace;
 
 export const initGroupSocket = (httpServer) => {
   const io = new Server(httpServer, {
     cors: {
-      origin: process.env.CLIENT_URL || "*",
+      origin: true,
       methods: ["GET", "POST"],
+      credentials: true,
     },
   });
 
   groupNamespace = io.of("/groups");
 
   groupNamespace.use((socket, next) => {
-    const userId = req.userId; // Replace with JWT verification in production
-    if (!userId) {
-      return next(new Error("Authentication required for /groups namespace"));
-    }
-    socket.userId = userId;
-    next();
+    const rawCookies = socket.request.headers.cookie || "";
+    socket.request.cookies = cookie.parse(rawCookies);
+
+    const res = {
+      status: () => res,
+      json: (body) => next(new Error(body?.error || "Unauthorized")),
+      cookie: () => res, 
+      clearCookie: () => res,
+    };
+
+    authMiddleware(socket.request, res, (err) => {
+      if (err) return next(err);
+
+      if (!socket.request.user?.id) {
+        return next(new Error("Authentication required for /groups namespace"));
+      }
+
+      socket.user = socket.request.user;
+      socket.userId = socket.request.user.id;
+      next();
+    });
   });
 
   groupNamespace.on("connection", (socket) => {
-    // Join a specific group room inside the "/groups" namespace
-    socket.on("join_group", async ({ groupId }) => {
+    socket.on("join_group", async ({ groupId } = {}) => {
       if (!groupId) return;
 
       const pool = await DBconnection();
@@ -44,23 +61,25 @@ export const initGroupSocket = (httpServer) => {
         }
       } catch (err) {
         console.error("Namespace join_group error:", err);
-      } finally {
-        if (pool.release) pool.release();
+        socket.emit("socket_error", { message: "Internal server error." });
       }
     });
 
-    socket.on("leave_group", ({ groupId }) => {
+    socket.on("leave_group", ({ groupId } = {}) => {
       if (groupId) {
         socket.leave(`group_${groupId}`);
       }
     });
 
-    socket.on("typing", ({ groupId, userName, isTyping }) => {
-      if (groupId) {
-        socket.to(`group_${groupId}`).emit("user_typing", {
+    socket.on("typing", ({ groupId, isTyping } = {}) => {
+      if (!groupId) return;
+      const roomName = `group_${groupId}`;
+
+      if (socket.rooms.has(roomName)) {
+        socket.to(roomName).emit("user_typing", {
           groupId,
           userId: socket.userId,
-          userName,
+          userName: socket.user.name || socket.user.username,
           isTyping,
         });
       }
@@ -68,9 +87,8 @@ export const initGroupSocket = (httpServer) => {
   });
 
   return groupNamespace;
-};
+};  
 
-// Broadcast specifically to a room inside the "/groups" namespace
 export const broadcastToGroup = (groupId, event, payload) => {
   if (!groupNamespace) return;
   groupNamespace.to(`group_${groupId}`).emit(event, payload);
