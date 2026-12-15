@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import { DBconnection } from "../db/DbConnection.js";
 
-const ensureGroupTables = async (pool) => {
-  await pool.query(`
+const ensureGroupTables = async (conn) => {
+  await conn.query(`
     CREATE TABLE IF NOT EXISTS \`groups\` (
       id VARCHAR(36) PRIMARY KEY,
       name VARCHAR(100) NOT NULL,
@@ -14,7 +14,7 @@ const ensureGroupTables = async (pool) => {
     );
   `);
 
-  await pool.query(`
+  await conn.query(`
     CREATE TABLE IF NOT EXISTS \`group_members\` (
       id VARCHAR(36) PRIMARY KEY,
       group_id VARCHAR(36) NOT NULL,
@@ -27,7 +27,7 @@ const ensureGroupTables = async (pool) => {
     );
   `);
 
-  await pool.query(`
+  await conn.query(`
     CREATE TABLE IF NOT EXISTS \`group_activity\` (
       id VARCHAR(36) PRIMARY KEY,
       group_id VARCHAR(36) NOT NULL,
@@ -51,11 +51,12 @@ export const UserCreateGroup = async (req, res) => {
   }
 
   const pool = await DBconnection();
+  const conn = await pool.getConnection();
   let transactionStarted = false;
 
   try {
-    await ensureGroupTables(pool);
-    await pool.beginTransaction();
+    await ensureGroupTables(conn);
+    await conn.beginTransaction();
     transactionStarted = true;
 
     const groupId = crypto.randomUUID();
@@ -67,22 +68,22 @@ export const UserCreateGroup = async (req, res) => {
     const cleanDesc =
       typeof description === "string" ? description.trim() : null;
 
-    await pool.query(
+    await conn.query(
       "INSERT INTO `groups` (id, name, description, is_private, created_by) VALUES (?, ?, ?, ?, ?)",
       [groupId, trimmedName, cleanDesc, privateFlag, userId]
     );
 
-    await pool.query(
+    await conn.query(
       "INSERT INTO `group_members` (id, group_id, user_id, role) VALUES (?, ?, ?, 'admin')",
       [memberId, groupId, userId]
     );
 
-    await pool.query(
+    await conn.query(
       "INSERT INTO `group_activity` (id, group_id, name, is_protected) VALUES (?, ?, ?, ?)",
       [activityId, groupId, trimmedName, protectedFlag]
     );
 
-    await pool.commit();
+    await conn.commit();
 
     return res.status(201).json({
       success: true,
@@ -98,19 +99,19 @@ export const UserCreateGroup = async (req, res) => {
       },
     });
   } catch (error) {
-    if (transactionStarted) await pool.rollback();
+    if (transactionStarted) await conn.rollback();
     console.error("UserCreateGroup Error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
   } finally {
-    if (pool.release) pool.release();
+    if (conn) conn.release();
   }
 };
 
 export const UserJoinGroup = async (req, res) => {
-  const { groupId } = req.body;
-  const userId = req.user.id;
+  const groupId = req.body?.groupId || req.params?.groupId;
+  const userId = req.body?.userId || req.params?.userId || req.user?.id;
 
   if (!groupId) {
     return res
@@ -157,8 +158,6 @@ export const UserJoinGroup = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
-  } finally {
-    if (pool.release) pool.release();
   }
 };
 
@@ -214,8 +213,6 @@ export const UserExitsGroup = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
-  } finally {
-    if (pool.release) pool.release();
   }
 };
 
@@ -261,8 +258,6 @@ export const UserDeleteGroup = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
-  } finally {
-    if (pool.release) pool.release();
   }
 };
 
@@ -277,10 +272,11 @@ export const UserUpdateGroup = async (req, res) => {
   }
 
   const pool = await DBconnection();
+  const conn = await pool.getConnection();
   let transactionStarted = false;
 
   try {
-    const [membership] = await pool.query(
+    const [membership] = await conn.query(
       "SELECT role FROM `group_members` WHERE group_id = ? AND user_id = ?",
       [groupId, userId]
     );
@@ -333,12 +329,12 @@ export const UserUpdateGroup = async (req, res) => {
         .json({ success: false, message: "No fields provided to update." });
     }
 
-    await pool.beginTransaction();
+    await conn.beginTransaction();
     transactionStarted = true;
 
     if (groupUpdates.length > 0) {
       groupValues.push(groupId);
-      await pool.query(
+      await conn.query(
         `UPDATE \`groups\` SET ${groupUpdates.join(", ")} WHERE id = ?`,
         groupValues
       );
@@ -346,25 +342,25 @@ export const UserUpdateGroup = async (req, res) => {
 
     if (activityUpdates.length > 0) {
       activityValues.push(groupId);
-      await pool.query(
+      await conn.query(
         `UPDATE \`group_activity\` SET ${activityUpdates.join(", ")} WHERE group_id = ?`,
         activityValues
       );
     }
 
-    await pool.commit();
+    await conn.commit();
 
     return res
       .status(200)
       .json({ success: true, message: "Group updated successfully." });
   } catch (error) {
-    if (transactionStarted) await pool.rollback();
+    if (transactionStarted) await conn.rollback();
     console.error("UserUpdateGroup Error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
   } finally {
-    if (pool.release) pool.release();
+    if (conn) conn.release();
   }
 };
 
@@ -394,8 +390,6 @@ export const GetUserGroups = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
-  } finally {
-    if (pool.release) pool.release();
   }
 };
 
@@ -448,8 +442,6 @@ export const GetGroupDetails = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
-  } finally {
-    if (pool.release) pool.release();
   }
 };
 
@@ -483,7 +475,5 @@ export const SearchGroups = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
-  } finally {
-    if (pool.release) pool.release();
   }
 };
