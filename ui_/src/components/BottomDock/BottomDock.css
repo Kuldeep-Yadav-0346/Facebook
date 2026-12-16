@@ -1,0 +1,103 @@
+.sm-bottom-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 1.1rem;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: max-content;
+  max-width: calc(100vw - 1.5rem);
+}
+
+.sm-dock-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  background-color: rgba(18, 25, 39, 0.92);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  padding: 0.45rem 0.65rem;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.sm-dock-btn {
+  position: relative;
+  min-width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem 0.58rem;
+  color: #9ca3af;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, transform 0.15s;
+}
+
+.sm-dock-btn:hover {
+  color: #f3f4f6;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.sm-dock-btn.is-active {
+  background-color: rgba(59, 130, 246, 0.18);
+  color: #60a5fa;
+}
+
+.sm-dock-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sm-dock-badge {
+  position: absolute;
+  top: -6px;
+  right: -10px;
+  min-width: 17px;
+  height: 17px;
+  border-radius: 9999px;
+  background-color: #3b82f6;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid #121927;
+}
+
+.sm-dock-label {
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+
+.sm-dock-dot {
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: #3b82f6;
+}
+
+@media (max-width: 520px) {
+  .sm-dock-pill {
+    gap: 0.15rem;
+    padding: 0.35rem 0.4rem;
+  }
+
+  .sm-dock-btn {
+    min-width: 56px;
+    padding: 0.45rem 0.45rem 0.5rem;
+  }
+
+  .sm-dock-label {
+    font-size: 0.68rem;
+  }
+}

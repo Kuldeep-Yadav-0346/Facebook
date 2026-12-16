@@ -143,7 +143,7 @@ function CircleAvatar({ node }) {
   );
 }
 
-export default function SoulmateAuth() {
+export default function SoulmateAuth({ onAuthSuccess }) {
   const [selectedId, setSelectedId] = useState('kunal');
   const [mode, setMode] = useState('signup');
   const [showSignupPassword, setShowSignupPassword] = useState(false);
@@ -197,6 +197,11 @@ export default function SoulmateAuth() {
       try {
         const response = await AuthApiClient.register(payload);
         persistAuthToken(response);
+        const userProfile = {
+          username: response?.user?.username || payload.username,
+          name: response?.user?.name || payload.name,
+          email: response?.user?.email || payload.email,
+        };
         setAuthResult({
           type: 'signup',
           title: 'Account created!',
@@ -208,6 +213,7 @@ export default function SoulmateAuth() {
             password: '••••••••',
           },
         });
+        onAuthSuccess?.(userProfile);
       } catch (err) {
         applyApiError(
           err,
@@ -239,6 +245,14 @@ export default function SoulmateAuth() {
       try {
         const response = await AuthApiClient.login(payload);
         persistAuthToken(response);
+        const resolvedUsername =
+          response?.user?.username ||
+          (isEmail ? trimmed.split('@')[0] : trimmed);
+        const userProfile = {
+          username: resolvedUsername,
+          name: response?.user?.name || resolvedUsername,
+          email: response?.user?.email || (isEmail ? trimmed : ''),
+        };
         setAuthResult({
           type: 'login',
           title: 'Signed in successfully',
@@ -250,6 +264,7 @@ export default function SoulmateAuth() {
             password: '••••••••',
           },
         });
+        onAuthSuccess?.(userProfile);
       } catch (err) {
         applyApiError(
           err,
