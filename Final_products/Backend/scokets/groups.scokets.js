@@ -5,6 +5,9 @@ import { DBconnection } from "../db/DbConnection.js";
 import { authMiddleware } from "../middleware/auth.middleware.js";
 
 let groupNamespace;
+const onlineUserSockets = new Map();
+
+export const getOnlineUserIds = () => Array.from(onlineUserSockets.keys());
 
 export const initGroupSocket = (httpServer) => {
   const io = new Server(httpServer, {
@@ -24,7 +27,7 @@ export const initGroupSocket = (httpServer) => {
     const res = {
       status: () => res,
       json: (body) => next(new Error(body?.error || "Unauthorized")),
-      cookie: () => res, 
+      cookie: () => res,
       clearCookie: () => res,
     };
 
@@ -42,6 +45,27 @@ export const initGroupSocket = (httpServer) => {
   });
 
   groupNamespace.on("connection", (socket) => {
+    const userId = socket.userId;
+    if (userId) {
+      let sockets = onlineUserSockets.get(userId);
+      const wasOffline = !sockets || sockets.size === 0;
+      if (!sockets) {
+        sockets = new Set();
+        onlineUserSockets.set(userId, sockets);
+      }
+      sockets.add(socket.id);
+
+      socket.emit("online_users", { userIds: getOnlineUserIds() });
+
+      if (wasOffline) {
+        groupNamespace.emit("user_presence", { userId, isOnline: true });
+      }
+    }
+
+    socket.on("get_online_users", () => {
+      socket.emit("online_users", { userIds: getOnlineUserIds() });
+    });
+
     socket.on("join_group", async ({ groupId } = {}) => {
       if (!groupId) return;
 
@@ -84,10 +108,22 @@ export const initGroupSocket = (httpServer) => {
         });
       }
     });
+
+    socket.on("disconnect", () => {
+      if (!userId) return;
+      const sockets = onlineUserSockets.get(userId);
+      if (!sockets) return;
+
+      sockets.delete(socket.id);
+      if (sockets.size === 0) {
+        onlineUserSockets.delete(userId);
+        groupNamespace.emit("user_presence", { userId, isOnline: false });
+      }
+    });
   });
 
   return groupNamespace;
-};  
+};
 
 export const broadcastToGroup = (groupId, event, payload) => {
   if (!groupNamespace) return;

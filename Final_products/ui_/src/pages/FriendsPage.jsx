@@ -16,6 +16,7 @@ export default function FriendsPage() {
     accepted,
     pending,
     blocked,
+    onlineUserIds,
     searchResults,
     searchQuery,
     searching,
@@ -81,6 +82,7 @@ export default function FriendsPage() {
       acceptedFriends={accepted}
       pendingRequests={pending}
       blockedUsers={blocked}
+      onlineUserIds={onlineUserIds}
       searchResults={searchResults}
       searchQuery={searchQuery}
       searching={searching}

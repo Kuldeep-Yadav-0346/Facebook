@@ -15,6 +15,7 @@ export default function FriendsPanel({
   acceptedFriends = [],
   pendingRequests = [],
   blockedUsers = [],
+  onlineUserIds = [],
   searchResults = [],
   searchQuery = '',
   searching = false,
@@ -226,13 +227,21 @@ export default function FriendsPanel({
               </p>
             ) : (
               <ul className="sm-friends-grid">
-                {filteredAccepted.map((friend) => (
+                {filteredAccepted.map((friend) => {
+                  const isFriendOnline = onlineUserIds.includes(friend.friend_user_id);
+                  return (
                   <li key={friend.friendship_id || friend.friend_user_id} className="sm-friend-tile">
                     <div className="sm-friend-tile-info">
-                      <span className="sm-friend-dot is-online" />
+                      <span
+                        className={`sm-friend-dot ${
+                          isFriendOnline ? 'is-online' : 'is-offline'
+                        }`}
+                      />
                       <div>
                         <strong>{friend.name || friend.username}</strong>
-                        <span>@{friend.username}</span>
+                        <span>
+                          @{friend.username} • {isFriendOnline ? 'Online' : 'Offline'}
+                        </span>
                       </div>
                     </div>
 
@@ -267,7 +276,8 @@ export default function FriendsPanel({
                       </button>
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </>

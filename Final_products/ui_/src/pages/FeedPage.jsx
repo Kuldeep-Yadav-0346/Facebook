@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router';
 import { APP_ROUTES } from '../api/endpoints';
@@ -38,11 +38,32 @@ import {
 import { addNotification, openCreateGroupModal } from '../store/slices/uiSlice';
 import './FeedPage.css';
 
+const DEFAULT_GROUPS_WIDTH = 350;
+const MIN_GROUPS_WIDTH = 280;
+const MAX_GROUPS_WIDTH = 620;
+
+const readStoredWidth = () => {
+  try {
+    const raw = window.localStorage?.getItem('sm_groups_panel_width');
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= MIN_GROUPS_WIDTH && parsed <= MAX_GROUPS_WIDTH) {
+      return parsed;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return DEFAULT_GROUPS_WIDTH;
+};
+
 export default function FeedPage() {
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
   const composerRef = useRef(null);
+  const gridRef = useRef(null);
+
+  const [groupsWidth, setGroupsWidth] = useState(readStoredWidth);
+  const [isResizingWidth, setIsResizingWidth] = useState(false);
 
   const currentUser = useSelector(selectAuthUser);
   const {
@@ -57,6 +78,7 @@ export default function FeedPage() {
     creating,
   } = useSelector((state) => state.posts);
   const acceptedFriends = useSelector((state) => state.friends.accepted);
+  const onlineUserIds = useSelector((state) => state.friends.onlineUserIds);
   const globalSearch = useSelector((state) => state.ui.globalSearch);
 
   const { myGroups, discoverGroups, activeGroupId, membersByGroupId } = useSelector(
@@ -261,12 +283,61 @@ export default function FeedPage() {
     }
   };
 
+  useEffect(() => {
+    if (!isResizingWidth) return undefined;
+
+    const handlePointerMove = (e) => {
+      const containerRect = gridRef.current?.getBoundingClientRect();
+      if (!containerRect) return;
+      const nextWidth = Math.round(containerRect.right - e.clientX);
+      const clamped = Math.min(MAX_GROUPS_WIDTH, Math.max(MIN_GROUPS_WIDTH, nextWidth));
+      setGroupsWidth(clamped);
+    };
+
+    const handlePointerUp = () => {
+      setIsResizingWidth(false);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isResizingWidth]);
+
+  useEffect(() => {
+    try {
+      window.localStorage?.setItem('sm_groups_panel_width', String(groupsWidth));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [groupsWidth]);
+
+  const handleResizerKeyDown = (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setGroupsWidth((prev) => Math.min(MAX_GROUPS_WIDTH, prev + 20));
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setGroupsWidth((prev) => Math.max(MIN_GROUPS_WIDTH, prev - 20));
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setGroupsWidth(DEFAULT_GROUPS_WIDTH);
+    }
+  };
+
   return (
-    <div className="sm-feed-grid">
+    <div
+      ref={gridRef}
+      className={`sm-feed-grid ${isResizingWidth ? 'is-resizing' : ''}`}
+    >
       <div className="sm-feed-center">
         <NetworkGraph
           currentUser={currentUser}
           friends={acceptedFriends}
+          onlineUserIds={onlineUserIds}
+          socketConnected={socketConnected}
           onSelectConnection={(node) => {
             if (node?.username) {
               navigate(APP_ROUTES.FRIENDS);
@@ -322,7 +393,27 @@ export default function FeedPage() {
         />
       </div>
 
-      <div className="sm-feed-right">
+      <div
+        role="separator"
+        tabIndex={0}
+        aria-orientation="vertical"
+        aria-label="Resize groups panel width"
+        aria-valuemin={MIN_GROUPS_WIDTH}
+        aria-valuemax={MAX_GROUPS_WIDTH}
+        aria-valuenow={groupsWidth}
+        title="Drag to resize Groups panel (double-click to reset)"
+        className={`sm-groups-resizer-handle ${isResizingWidth ? 'is-active' : ''}`}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          setIsResizingWidth(true);
+        }}
+        onDoubleClick={() => setGroupsWidth(DEFAULT_GROUPS_WIDTH)}
+        onKeyDown={handleResizerKeyDown}
+      >
+        <span className="sm-groups-resizer-pill" />
+      </div>
+
+      <div className="sm-feed-right" style={{ '--sm-groups-width': `${groupsWidth}px` }}>
         <GroupsPanel
           variant="sidebar"
           currentUser={currentUser}
@@ -334,6 +425,7 @@ export default function FeedPage() {
           typingUsers={typingUsersByGroupId[activeGroupId] || {}}
           socketConnected={socketConnected}
           sending={sending}
+          onSelectGroup={(id) => dispatch(setActiveGroupId(id))}
           onSendGroupMessage={handleSendGroupMessage}
           onSendTaggedMessage={handleSendTaggedMessage}
           onEditGroupMessage={async (payload) => {

@@ -22,6 +22,7 @@ import {
   signupUser,
 } from '../../../store/slices/authSlice';
 import { addNotification } from '../../../store/slices/uiSlice';
+import NetworkBackdrop from '../../Layout/NetworkBackdrop';
 import './login.css';
 
 const signupSchema = Yup.object({
@@ -148,7 +149,7 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
   const authLoading = useSelector(selectAuthLoading);
   const authError = useSelector(selectAuthError);
 
-  const [selectedId, setSelectedId] = useState('kunal');
+  const [selectedId, setSelectedId] = useState('ankita');
   const [mode, setMode] = useState(initialMode);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -166,6 +167,10 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
   }, [dispatch]);
 
   const nodeMap = Object.fromEntries(nodes.map((node) => [node.id, node]));
+  const selectedNode = nodeMap[selectedId] || nodeMap.ankita;
+  const directConnectionsCount = edges.filter(
+    ([a, b]) => a === selectedId || b === selectedId
+  ).length;
 
   const signupFormik = useFormik({
     initialValues: {
@@ -252,6 +257,8 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
 
   return (
     <div className="sm-auth-container">
+      <NetworkBackdrop intensity="login" />
+
       <div className="sm-showcase">
         <div className="sm-network-stage">
           <svg className="sm-network-svg" viewBox="0 0 420 420">
@@ -292,8 +299,8 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
                   top: `${node.y}px`,
                 }}
                 className={`sm-node-card ${isSelected ? 'is-selected' : ''} ${
-                  node.faded && !isSelected && !isConnected ? 'is-faded' : ''
-                }`}
+                  isConnected ? 'is-connected' : ''
+                } ${!isSelected && !isConnected ? 'is-faded' : ''}`}
               >
                 <CircleAvatar node={node} />
                 <span className="sm-node-label">{node.name}</span>
@@ -312,11 +319,19 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
             Connect with friends, share text posts, join interest groups, and chat
             in real time with secure cookie-based sessions.
           </p>
+          <div className="sm-circle-pill" role="status">
+            <span className="sm-circle-pill-dot" aria-hidden="true" />
+            <span>
+              Viewing {selectedNode.name}&apos;s circle • {directConnectionsCount} direct{' '}
+              {directConnectionsCount === 1 ? 'connection' : 'connections'}
+            </span>
+          </div>
         </div>
       </div>
 
       <div className="sm-form-panel">
-        <div className="sm-form-wrapper">
+        <div className="sm-form-card">
+          <div className="sm-form-wrapper">
           <div className="sm-auth-tabs" role="tablist" aria-label="Authentication mode">
             <button
               type="button"
@@ -588,6 +603,7 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
               </button>
             </form>
           )}
+          </div>
         </div>
       </div>
     </div>

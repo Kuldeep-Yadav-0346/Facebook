@@ -7,6 +7,8 @@ import {
   FileText,
   Lock,
   LogOut,
+  Maximize2,
+  Minimize2,
   Paperclip,
   Pencil,
   Plus,
@@ -136,6 +138,27 @@ export default function GroupsPanel({
 
   const fileInputRef = useRef(null);
   const typingTimerRef = useRef(null);
+  const dragStartYRef = useRef(0);
+  const dragStartHeightRef = useRef(270);
+
+  const minChatHeight = 160;
+  const maxChatHeight = 640;
+  const defaultChatHeight = variant === 'full' ? 360 : 270;
+
+  const [chatHeight, setChatHeight] = useState(() => {
+    try {
+      const saved = Number(
+        window.localStorage?.getItem(`sm_groups_chat_height_${variant}`)
+      );
+      if (Number.isFinite(saved) && saved >= minChatHeight && saved <= maxChatHeight) {
+        return saved;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return defaultChatHeight;
+  });
+  const [isResizingChat, setIsResizingChat] = useState(false);
 
   const activeGroup =
     groups.find((g) => g.id === activeGroupId) || groups[0] || null;
@@ -143,6 +166,38 @@ export default function GroupsPanel({
   const myMembership = members.find((m) => m.user_id === currentUser?.id);
   const myRole = activeGroup?.user_role || myMembership?.role || 'member';
   const isAdmin = myRole === 'admin';
+
+  useEffect(() => {
+    if (!isResizingChat) return undefined;
+
+    const onMove = (e) => {
+      const delta = e.clientY - dragStartYRef.current;
+      const next = Math.min(
+        maxChatHeight,
+        Math.max(minChatHeight, Math.round(dragStartHeightRef.current + delta))
+      );
+      setChatHeight(next);
+    };
+
+    const onUp = () => setIsResizingChat(false);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, [isResizingChat]);
+
+  useEffect(() => {
+    try {
+      window.localStorage?.setItem(
+        `sm_groups_chat_height_${variant}`,
+        String(chatHeight)
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [chatHeight, variant]);
 
   useEffect(() => {
     if (activeGroup) {
@@ -281,9 +336,13 @@ export default function GroupsPanel({
   );
 
   const myGroupIds = new Set(groups.map((g) => g.id));
+  const isExpandedChat = chatHeight >= 420;
 
   const chatCard = (
-    <section className="sm-card sm-active-group-card" aria-label="Active Group Chat">
+    <section
+      className={`sm-card sm-active-group-card ${isResizingChat ? 'is-resizing' : ''}`}
+      aria-label="Active Group Chat"
+    >
       <div className="sm-group-chat-head">
         <div className="sm-group-title-wrap">
           <span className="sm-group-badge-icon">
@@ -298,6 +357,31 @@ export default function GroupsPanel({
         </div>
 
         <div className="sm-group-head-actions">
+          {variant === 'sidebar' && groups.length > 1 && onSelectGroup && (
+            <select
+              className="sm-group-quick-select"
+              aria-label="Switch active group"
+              value={activeGroup?.id || ''}
+              onChange={(e) => onSelectGroup(e.target.value)}
+            >
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {activeGroup && (
+            <button
+              type="button"
+              className="sm-group-members-toggle"
+              aria-label={isExpandedChat ? 'Compact chat size' : 'Expand chat size'}
+              title={isExpandedChat ? 'Compact chat size' : 'Expand chat size'}
+              onClick={() => setChatHeight(isExpandedChat ? defaultChatHeight : 460)}
+            >
+              {isExpandedChat ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+            </button>
+          )}
           {variant === 'full' && activeGroup && (
             <>
               <button
@@ -539,7 +623,10 @@ export default function GroupsPanel({
         </p>
       ) : (
         <>
-          <div className="sm-group-messages-list">
+          <div
+            className="sm-group-messages-list"
+            style={{ height: `${chatHeight}px`, maxHeight: `${chatHeight}px` }}
+          >
             {messages.length === 0 ? (
               <p className="sm-group-empty-chat">
                 No messages yet. Say hello to start the conversation!
@@ -632,6 +719,36 @@ export default function GroupsPanel({
                 );
               })
             )}
+          </div>
+
+          <div
+            role="separator"
+            tabIndex={0}
+            aria-orientation="horizontal"
+            aria-label="Resize group chat height"
+            aria-valuemin={minChatHeight}
+            aria-valuemax={maxChatHeight}
+            aria-valuenow={chatHeight}
+            title="Drag to resize chat height (double-click to reset)"
+            className={`sm-chat-height-resizer ${isResizingChat ? 'is-active' : ''}`}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              dragStartYRef.current = e.clientY;
+              dragStartHeightRef.current = chatHeight;
+              setIsResizingChat(true);
+            }}
+            onDoubleClick={() => setChatHeight(defaultChatHeight)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setChatHeight((h) => Math.min(maxChatHeight, h + 24));
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setChatHeight((h) => Math.max(minChatHeight, h - 24));
+              }
+            }}
+          >
+            <span className="sm-chat-height-grip" />
           </div>
 
           {activeTypers.length > 0 && (

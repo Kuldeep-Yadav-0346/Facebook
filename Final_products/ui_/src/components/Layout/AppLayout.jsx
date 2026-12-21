@@ -4,7 +4,11 @@ import { Outlet, useLocation, useNavigate } from 'react-router';
 import { APP_ROUTES } from '../../api/endpoints';
 import groupSocketClient from '../../service/groupSocketClient';
 import { logoutUser, selectAuthUser } from '../../store/slices/authSlice';
-import { fetchAllFriendBuckets } from '../../store/slices/friendsSlice';
+import {
+  fetchAllFriendBuckets,
+  setOnlineUserIds,
+  setUserPresence,
+} from '../../store/slices/friendsSlice';
 import {
   receiveSocketMessage,
   receiveSocketMessageDeleted,
@@ -28,6 +32,7 @@ import BottomDock from '../BottomDock/BottomDock';
 import CreateGroupModal from '../GroupsPanel/CreateGroupModal';
 import Navbar from '../Navbar/Navbar';
 import ProfileSidebar from '../ProfileSidebar/ProfileSidebar';
+import NetworkBackdrop from './NetworkBackdrop';
 import ToastContainer from './ToastContainer';
 import './AppLayout.css';
 
@@ -41,6 +46,7 @@ export default function AppLayout() {
   const activeHashtag = useSelector((state) => state.posts.activeHashtag);
   const acceptedFriends = useSelector((state) => state.friends.accepted);
   const pendingRequests = useSelector((state) => state.friends.pending);
+  const onlineUserIds = useSelector((state) => state.friends.onlineUserIds);
   const myGroups = useSelector((state) => state.groups.myGroups);
   const notifications = useSelector((state) => state.ui.notifications);
   const globalSearch = useSelector((state) => state.ui.globalSearch);
@@ -56,8 +62,22 @@ export default function AppLayout() {
   useEffect(() => {
     const socket = groupSocketClient.connect();
 
-    const handleConnect = () => dispatch(socketConnectionChanged(true));
-    const handleDisconnect = () => dispatch(socketConnectionChanged(false));
+    const handleConnect = () => {
+      dispatch(socketConnectionChanged(true));
+      socket.emit('get_online_users');
+    };
+    const handleDisconnect = () => {
+      dispatch(socketConnectionChanged(false));
+      if (user?.id) {
+        dispatch(setUserPresence({ userId: user.id, isOnline: false }));
+      }
+    };
+    const handleOnlineUsers = (payload) => {
+      dispatch(setOnlineUserIds(payload?.userIds || []));
+    };
+    const handleUserPresence = (payload) => {
+      dispatch(setUserPresence(payload));
+    };
     const handleNewMessage = (payload) => dispatch(receiveSocketMessage(payload));
     const handleUpdatedMessage = (payload) =>
       dispatch(receiveSocketMessageUpdated(payload));
@@ -72,6 +92,8 @@ export default function AppLayout() {
 
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
+    socket.on('online_users', handleOnlineUsers);
+    socket.on('user_presence', handleUserPresence);
     socket.on('new_message', handleNewMessage);
     socket.on('message_updated', handleUpdatedMessage);
     socket.on('message_deleted', handleDeletedMessage);
@@ -80,11 +102,14 @@ export default function AppLayout() {
 
     if (socket.connected) {
       dispatch(socketConnectionChanged(true));
+      socket.emit('get_online_users');
     }
 
     return () => {
       socket.off('connect', handleConnect);
       socket.off('disconnect', handleDisconnect);
+      socket.off('online_users', handleOnlineUsers);
+      socket.off('user_presence', handleUserPresence);
       socket.off('new_message', handleNewMessage);
       socket.off('message_updated', handleUpdatedMessage);
       socket.off('message_deleted', handleDeletedMessage);
@@ -93,7 +118,7 @@ export default function AppLayout() {
       groupSocketClient.disconnect();
       dispatch(socketConnectionChanged(false));
     };
-  }, [dispatch]);
+  }, [dispatch, user?.id]);
 
   const trendingHashtags = useMemo(() => {
     const counts = new Map();
@@ -143,6 +168,8 @@ export default function AppLayout() {
 
   return (
     <div className="sm-app-shell">
+      <NetworkBackdrop intensity="default" />
+
       <Navbar
         user={user}
         searchQuery={globalSearch}
@@ -164,6 +191,7 @@ export default function AppLayout() {
               postsCount: myPostsCount,
             }}
             onlineFriends={acceptedFriends}
+            onlineUserIds={onlineUserIds}
             trendingHashtags={trendingHashtags}
             activeHashtag={activeHashtag}
             onSelectHashtag={(tag) => {

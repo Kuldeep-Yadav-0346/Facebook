@@ -116,6 +116,10 @@
   background-color: #22c55e;
 }
 
+.sm-friend-dot.is-offline {
+  background-color: #ef4444;
+}
+
 .sm-friend-tile-info strong {
   display: block;
   font-size: 0.86rem;

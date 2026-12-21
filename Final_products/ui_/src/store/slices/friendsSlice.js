@@ -91,6 +91,7 @@ const initialState = {
   accepted: [],
   pending: [],
   blocked: [],
+  onlineUserIds: [],
   searchResults: [],
   searchQuery: '',
   loading: false,
@@ -103,6 +104,20 @@ const friendsSlice = createSlice({
   name: 'friends',
   initialState,
   reducers: {
+    setOnlineUserIds: (state, action) => {
+      state.onlineUserIds = Array.isArray(action.payload) ? action.payload : [];
+    },
+    setUserPresence: (state, action) => {
+      const { userId, isOnline } = action.payload || {};
+      if (!userId) return;
+      if (isOnline) {
+        if (!state.onlineUserIds.includes(userId)) {
+          state.onlineUserIds.push(userId);
+        }
+      } else {
+        state.onlineUserIds = state.onlineUserIds.filter((id) => id !== userId);
+      }
+    },
     clearFriendSearch: (state) => {
       state.searchResults = [];
       state.searchQuery = '';
@@ -191,7 +206,12 @@ const friendsSlice = createSlice({
   },
 });
 
-export const { clearFriendSearch, clearFriendsError, resetFriendsState } =
-  friendsSlice.actions;
+export const {
+  setOnlineUserIds,
+  setUserPresence,
+  clearFriendSearch,
+  clearFriendsError,
+  resetFriendsState,
+} = friendsSlice.actions;
 
 export default friendsSlice.reducer;

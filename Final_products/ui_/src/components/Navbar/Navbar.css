@@ -2,9 +2,10 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background-color: rgba(14, 19, 31, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background-color: rgba(9, 14, 24, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .sm-navbar-inner {

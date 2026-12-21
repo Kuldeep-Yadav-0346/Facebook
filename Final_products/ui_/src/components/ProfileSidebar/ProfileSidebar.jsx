@@ -2,7 +2,13 @@ import { Hash, Plus } from 'lucide-react';
 import { resolveMediaUrl } from '../../api/AxiosClient';
 import './ProfileSidebar.css';
 
-function FriendAvatar({ name, avatarUrl, shirt = '#3B82F6', female = false }) {
+function FriendAvatar({
+  name,
+  avatarUrl,
+  shirt = '#3B82F6',
+  female = false,
+  isOnline = true,
+}) {
   const safeAvatar = resolveMediaUrl(avatarUrl);
   return (
     <div className="sm-sidebar-avatar">
@@ -42,7 +48,10 @@ function FriendAvatar({ name, avatarUrl, shirt = '#3B82F6', female = false }) {
           />
         </svg>
       )}
-      <span className="sm-sidebar-status-dot" title={`${name} is connected`} />
+      <span
+        className={`sm-sidebar-status-dot ${isOnline ? 'is-online' : 'is-offline'}`}
+        title={`${name} is ${isOnline ? 'online' : 'offline'}`}
+      />
     </div>
   );
 }
@@ -51,6 +60,7 @@ export default function ProfileSidebar({
   user,
   stats = { friendsCount: 0, groupsCount: 0, postsCount: 0 },
   onlineFriends = [],
+  onlineUserIds = [],
   trendingHashtags = [],
   activeHashtag,
   onSelectHashtag,
@@ -115,25 +125,31 @@ export default function ProfileSidebar({
           <p className="sm-sidebar-empty">No accepted friends yet. Find people in Friends!</p>
         ) : (
           <ul className="sm-online-list">
-            {onlineFriends.slice(0, 6).map((friend) => (
-              <li key={friend.friend_user_id || friend.id}>
-                <button
-                  type="button"
-                  className="sm-online-friend-btn"
-                  onClick={() => onSelectFriend?.(friend)}
-                >
-                  <FriendAvatar
-                    name={friend.name || friend.username}
-                    avatarUrl={friend.avatar_url}
-                    shirt="#3B82F6"
-                  />
-                  <span className="sm-friend-text">
-                    <strong>{friend.name || friend.username}</strong>
-                    <span>@{friend.username}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
+            {onlineFriends.slice(0, 6).map((friend) => {
+              const friendOnline = onlineUserIds.includes(friend.friend_user_id);
+              return (
+                <li key={friend.friend_user_id || friend.id}>
+                  <button
+                    type="button"
+                    className="sm-online-friend-btn"
+                    onClick={() => onSelectFriend?.(friend)}
+                  >
+                    <FriendAvatar
+                      name={friend.name || friend.username}
+                      avatarUrl={friend.avatar_url}
+                      shirt="#3B82F6"
+                      isOnline={friendOnline}
+                    />
+                    <span className="sm-friend-text">
+                      <strong>{friend.name || friend.username}</strong>
+                      <span>
+                        @{friend.username} • {friendOnline ? 'Online' : 'Offline'}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
@@ -154,30 +170,24 @@ export default function ProfileSidebar({
         {trendingHashtags.length === 0 ? (
           <p className="sm-sidebar-empty">Include #tags in posts to surface topics here.</p>
         ) : (
-          <ul className="sm-hashtags-list">
+          <div className="sm-hashtags-pills">
             {trendingHashtags.map((tag) => {
               const isActive = activeHashtag === tag.tag;
               return (
-                <li key={tag.tag}>
-                  <button
-                    type="button"
-                    className={`sm-hashtag-btn ${isActive ? 'is-active' : ''}`}
-                    onClick={() => onSelectHashtag?.(isActive ? null : tag.tag)}
-                  >
-                    <span className="sm-hashtag-badge">
-                      <Hash size={14} />
-                    </span>
-                    <span className="sm-hashtag-meta">
-                      <strong>{tag.tag}</strong>
-                      <span>
-                        {tag.count} {tag.count === 1 ? 'post' : 'posts'}
-                      </span>
-                    </span>
-                  </button>
-                </li>
+                <button
+                  key={tag.tag}
+                  type="button"
+                  title={`${tag.count} ${tag.count === 1 ? 'post' : 'posts'}`}
+                  className={`sm-hashtag-pill-btn ${isActive ? 'is-active' : ''}`}
+                  onClick={() => onSelectHashtag?.(isActive ? null : tag.tag)}
+                >
+                  <Hash size={12} aria-hidden="true" />
+                  <span>{tag.tag.replace(/^#/, '')}</span>
+                  <span className="sm-hashtag-pill-count">{tag.count}</span>
+                </button>
               );
             })}
-          </ul>
+          </div>
         )}
       </section>
     </aside>
