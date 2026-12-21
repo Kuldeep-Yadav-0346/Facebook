@@ -1,11 +1,16 @@
-import React from 'react'
-import SoulmateAuth from './Components/Auth/Login/login'
+import { useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import AppRoutes from './routes/AppRoutes';
+import { fetchCurrentUser } from './store/slices/authSlice';
+
 function App() {
-  return (
-    <div>
-      <SoulmateAuth />
-    </div>
-  )
+  const dispatch = useDispatch();
+
+  useEffect(() => {
+    dispatch(fetchCurrentUser());
+  }, [dispatch]);
+
+  return <AppRoutes />;
 }
 
-export default App
+export default App;

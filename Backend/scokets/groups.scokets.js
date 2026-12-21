@@ -19,7 +19,7 @@ export const initGroupSocket = (httpServer) => {
 
   groupNamespace.use((socket, next) => {
     const rawCookies = socket.request.headers.cookie || "";
-    socket.request.cookies = cookie.parse(rawCookies);
+    socket.request.cookies = cookie.parseCookie(rawCookies);
 
     const res = {
       status: () => res,

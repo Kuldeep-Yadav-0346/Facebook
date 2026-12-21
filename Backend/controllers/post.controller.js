@@ -46,7 +46,11 @@ export const UserCreatepost = async (req, res) => {
 
 export const UserPostCreated = async (req, res) => {
 	try {
-		const user_id = req.params.user_id || req.body?.user_id;
+		const user_id =
+			req.params.user_id ||
+			req.query.user_id ||
+			req.body?.user_id ||
+			req.user?.id;
 
 		if (!user_id) {
 			return res.status(400).json({ message: "user_id is required" });
@@ -55,7 +59,11 @@ export const UserPostCreated = async (req, res) => {
 		const pool = await DBconnection();
 
 		const [user_posts] = await pool.query(
-			"SELECT * FROM post WHERE user_id = ? ORDER BY created_at DESC",
+			`SELECT post.*, users.username, users.name, users.avatar_url
+			 FROM post
+			 JOIN users ON post.user_id = users.id
+			 WHERE post.user_id = ?
+			 ORDER BY post.created_at DESC`,
 			[user_id],
 		);
 
@@ -165,9 +173,14 @@ export const SearchPost = async (req, res) => {
 		}
 
 		const pool = await DBconnection();
-		const [posts] = await pool.query("SELECT * FROM post WHERE title LIKE ?", [
-			`%${post_title.trim()}%`,
-		]);
+		const [posts] = await pool.query(
+			`SELECT post.*, users.username, users.name, users.avatar_url
+			 FROM post
+			 JOIN users ON post.user_id = users.id
+			 WHERE post.title LIKE ?
+			 ORDER BY post.created_at DESC`,
+			[`%${post_title.trim()}%`],
+		);
 
 		return res.status(200).json({
 			posts,

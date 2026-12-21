@@ -30,11 +30,15 @@ const ensureGroupTables = async (conn) => {
   await conn.query(`
     CREATE TABLE IF NOT EXISTS \`group_activity\` (
       id VARCHAR(36) PRIMARY KEY,
-      group_id VARCHAR(36) NOT NULL,
+      group_id VARCHAR(36) NOT NULL UNIQUE,
       name VARCHAR(255) NOT NULL,
       is_protected TINYINT(1) NOT NULL DEFAULT 0,
+      has_initial_message TINYINT(1) NOT NULL DEFAULT 0,
+      message_count INT NOT NULL DEFAULT 0,
+      last_activity_at DATETIME NULL,
       created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_protected_created (is_protected, created_at),
+      INDEX idx_inactive_check (is_protected, has_initial_message, created_at),
       FOREIGN KEY (group_id) REFERENCES \`groups\`(id) ON DELETE CASCADE
     );
   `);

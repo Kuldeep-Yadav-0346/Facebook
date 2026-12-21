@@ -32,7 +32,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: "*",
+    origin: process.env.CORS_ORIGIN || true,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   })

@@ -10,7 +10,7 @@ import {
 
 const postrouter = Router();
 
-postrouter.get("users/post", GetAllpost);
+postrouter.get("/users/post", GetAllpost);
 postrouter.get("/user/post", UserPostCreated);
 postrouter.post("/user/create/post", UserCreatepost);
 postrouter.delete("/user/post/:id", DeleteUserPost);

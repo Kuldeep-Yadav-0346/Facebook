@@ -555,5 +555,28 @@ export const GetGroupActivityStatus = async (req, res) => {
 };
 
 export const RunInactiveGroupCleanupNow = async (req, res) => {
-  
+  const pool = await DBconnection();
+  try {
+    await ensureMessageAndActivityTables(pool);
+
+    const [result] = await pool.query(
+      `DELETE g FROM \`groups\` g
+       INNER JOIN \`group_activity\` ga ON g.id = ga.group_id
+       WHERE ga.is_protected = 0
+         AND ga.has_initial_message = 0
+         AND ga.created_at < DATE_SUB(NOW(), INTERVAL 7 DAY)`
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Inactive group cleanup completed.",
+      deletedCount: result.affectedRows || 0,
+    });
+  } catch (error) {
+    console.error("RunInactiveGroupCleanupNow Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error.",
+    });
+  }
 };

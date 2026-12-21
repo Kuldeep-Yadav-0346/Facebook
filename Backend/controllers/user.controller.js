@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { DBconnection } from "../db/DbConnection.js";
-import { sendEmail } from "../service /mail/mailer.js";
+import { sendEmail } from "../service/mail/mailer.js";
 import { clearAuthCookies, generateAndSetTokens } from "../utils/tokenUtils.js";
 
 export const UserSignup = async (req, res) => {

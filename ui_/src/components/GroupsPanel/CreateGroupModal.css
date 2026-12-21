@@ -1,0 +1,152 @@
+.sm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(6, 10, 18, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.sm-modal-card {
+  width: 100%;
+  max-width: 460px;
+  background-color: #131a26;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  padding: 1.35rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.sm-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.15rem;
+}
+
+.sm-modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sm-modal-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background-color: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  color: #60a5fa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sm-modal-title-row h2 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.sm-modal-title-row p {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+}
+
+.sm-modal-close {
+  background: transparent;
+  border: none;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 8px;
+}
+
+.sm-modal-close:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.sm-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.sm-modal-field label {
+  display: block;
+  font-size: 0.76rem;
+  color: #9ca3af;
+  margin-bottom: 0.4rem;
+}
+
+.sm-modal-field input,
+.sm-modal-field textarea {
+  width: 100%;
+  background-color: #1a2334;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  padding: 0.65rem 0.85rem;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+.sm-modal-field input:focus,
+.sm-modal-field textarea:focus {
+  border-color: #3b82f6;
+}
+
+.sm-modal-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  background-color: #182132;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 11px;
+  padding: 0.65rem 0.8rem;
+  cursor: pointer;
+}
+
+.sm-modal-check input {
+  margin-top: 0.2rem;
+  accent-color: #3b82f6;
+}
+
+.sm-modal-check strong {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  color: #f3f4f6;
+}
+
+.sm-modal-check small {
+  display: block;
+  font-size: 0.73rem;
+  color: #9ca3af;
+  margin-top: 0.15rem;
+}
+
+.sm-modal-error {
+  font-size: 0.78rem;
+  color: #fca5a5;
+  background-color: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 9px;
+  padding: 0.5rem 0.75rem;
+}
+
+.sm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
