@@ -71,22 +71,8 @@ export default function Navbar({
           onClick={onNavigateFeed}
           aria-label="Soulmate Home"
         >
-          <span className="sm-brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 36 36" width="26" height="26">
-              <path
-                d="M18 30 C18 30 6 22 6 13 C6 8.5 9.5 5.5 13.5 5.5 C15.8 5.5 17.5 6.8 18 8.3 C18.5 6.8 20.2 5.5 22.5 5.5 C26.5 5.5 30 8.5 30 13 C30 22 18 30 18 30 Z"
-                fill="none"
-                stroke="#3B82F6"
-                strokeWidth="2.4"
-              />
-              <circle cx="12.5" cy="13.5" r="2.3" fill="#60A5FA" />
-              <circle cx="23.5" cy="13.5" r="2.3" fill="#60A5FA" />
-              <circle cx="18" cy="21" r="2.3" fill="#3B82F6" />
-              <line x1="12.5" y1="13.5" x2="18" y2="21" stroke="#60A5FA" strokeWidth="1.5" />
-              <line x1="23.5" y1="13.5" x2="18" y2="21" stroke="#60A5FA" strokeWidth="1.5" />
-            </svg>
-          </span>
-          <span className="sm-brand-text">Soulmate</span>
+          
+             <div className='sm-logo-image'> <img src="./image.png" alt="log" /></div>
         </button>
 
         <div className="sm-search-box">

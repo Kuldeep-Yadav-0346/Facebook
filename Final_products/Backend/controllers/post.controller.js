@@ -3,7 +3,8 @@ import { DBconnection } from "../db/DbConnection.js";
 
 export const UserCreatepost = async (req, res) => {
 	try {
-		const { user_id, title, post_body } = req.body;
+		const user_id = req.user.id|| req.body
+		const {  title, post_body } = req.body;
 
 		if (!user_id || !title) {
 			return res
@@ -46,11 +47,7 @@ export const UserCreatepost = async (req, res) => {
 
 export const UserPostCreated = async (req, res) => {
 	try {
-		const user_id =
-			req.params.user_id ||
-			req.query.user_id ||
-			req.body?.user_id ||
-			req.user?.id;
+		const user_id = req.user?.id || req.body;
 
 		if (!user_id) {
 			return res.status(400).json({ message: "user_id is required" });

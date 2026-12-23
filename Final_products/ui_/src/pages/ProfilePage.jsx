@@ -57,11 +57,11 @@ export default function ProfilePage() {
             <h2>{user?.name || 'Member'}</h2>
             <p className="sm-profile-handle">@{user?.username}</p>
           </div>
-          {user?.is_private && (
+          {/* {user?.is_private && (
             <span className="sm-private-pill">
               <Lock size={12} /> Private Profile
             </span>
-          )}
+          )} */}
         </div>
 
         {user?.bio && <p className="sm-profile-bio">{user.bio}</p>}

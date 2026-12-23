@@ -20,7 +20,8 @@ export const UserLikepost = async (req, res) => {
 	try {
 		const user_id = req.user?.id || req.body.user_id;
 		const { post_id } = req.body;
-
+   
+	
 		if (!user_id || !post_id) {
 			return res
 				.status(400)
