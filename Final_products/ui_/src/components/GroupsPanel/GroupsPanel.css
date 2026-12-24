@@ -188,7 +188,9 @@
   overflow-y: auto;
   padding-right: 0.2rem;
 }
-
+.sm-group-messages-list::-webkit-scrollbar {
+  display: none;
+}
 .sm-group-quick-select {
   max-width: 120px;
   background-color: #182132;

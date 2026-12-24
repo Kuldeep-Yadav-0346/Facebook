@@ -72,7 +72,90 @@ export default function Navbar({
           aria-label="Soulmate Home"
         >
           
-             <div className='sm-logo-image'> <img src="./image.png" alt="log" /></div>
+             <div className='sm-logo-image'> <svg xmlns="http://w3.org" viewBox="0 0 800 680" width="100%" height="100%">
+  <defs>
+    <linearGradient id="neon-grad-1" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#29e6ff" />
+      <stop offset="50%" stop-color="#19a3ff" />
+      <stop offset="100%" stop-color="#2b68ff" />
+    </linearGradient>
+
+    <linearGradient id="neon-grad-2" x1="85%" y1="15%" x2="15%" y2="85%">
+      <stop offset="0%" stop-color="#3bf0ff" />
+      <stop offset="50%" stop-color="#189eff" />
+      <stop offset="100%" stop-color="#2c66ff" />
+    </linearGradient>
+
+    <filter id="neon-glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="blur1" />
+      <feGaussianBlur stdDeviation="12" result="blur2" />
+      <feMerge>
+        <feMergeNode in="blur2" />
+        <feMergeNode in="blur1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g fill="none" stroke="#247bff" stroke-width="5" stroke-linecap="round" stroke-dasharray="14 22" opacity="0.85">
+    <ellipse cx="400" cy="340" rx="195" ry="285" />
+    <ellipse cx="400" cy="365" rx="370" ry="185" />
+  </g>
+
+  
+  <g filter="url(#neon-glow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    
+
+    <path d="M 275 145 
+             C 120 110, 65 200, 145 320 
+             C 225 440, 420 535, 575 565 
+             C 685 585, 735 515, 675 435" 
+          stroke="url(#neon-grad-1)" stroke-width="9" />
+
+    
+    <path d="M 480 155 
+             C 680 95, 755 155, 690 295 
+             C 625 435, 370 555, 195 570 
+             C 80 580, 55 505, 110 425" 
+          stroke="url(#neon-grad-2)" stroke-width="9" />
+
+    <path d="M 110 425
+             C 125 365, 175 340, 230 340
+             C 275 340, 305 300, 305 260
+             C 305 215, 270 185, 230 185
+             C 190 185, 155 215, 155 260
+             C 155 300, 185 335, 235 345
+             C 285 355, 315 395, 315 445
+             C 315 480, 295 495, 275 495
+             C 255 495, 235 480, 235 445
+             C 235 385, 290 330, 395 330
+             C 445 330, 475 290, 475 245
+             C 475 198, 440 165, 395 165
+             C 350 165, 315 198, 315 245
+             C 315 290, 345 325, 400 335
+             C 470 348, 545 395, 545 450
+             C 545 482, 525 498, 505 498
+             C 485 498, 465 482, 465 450
+             C 465 395, 505 355, 565 345
+             C 615 335, 645 300, 645 260
+             C 645 215, 610 185, 570 185
+             C 530 185, 495 215, 495 260
+             C 495 300, 525 340, 570 340
+             C 625 340, 665 370, 675 435" 
+          stroke="url(#neon-grad-1)" stroke-width="11" />
+
+    
+    <circle cx="275" cy="145" r="14" fill="#1da8ff" />
+    <circle cx="695" cy="145" r="15" fill="#2ee8ff" />
+    <circle cx="110" cy="425" r="15" fill="#28e2ff" />
+    <circle cx="675" cy="435" r="14" fill="#237eff" />
+    <circle cx="535" cy="555" r="14" fill="#2488ff" />
+
+    <circle cx="575" cy="135" r="8" fill="#2ee8ff" />
+    <circle cx="265" cy="560" r="8" fill="#1ca4ff" />
+  </g>
+</svg>
+</div>
         </button>
 
         <div className="sm-search-box">

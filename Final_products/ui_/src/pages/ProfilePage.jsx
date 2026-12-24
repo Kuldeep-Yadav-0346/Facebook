@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Lock, Mail, User } from 'lucide-react';
+import {  Mail, User } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import Feed from '../components/Feed/Feed';
 import { selectAuthUser } from '../store/slices/authSlice';
