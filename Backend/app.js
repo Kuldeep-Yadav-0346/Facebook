@@ -13,6 +13,7 @@ import Gropmessage_Router from "./routes/group_message.routes.js";
 import GroupRouter from "./routes/groups.routes.js";
 import LikesRouter from "./routes/likes.routes.js";
 import PostRoutes from "./routes/post.routes.js";
+import SparkRouter from "./routes/spark.routes.js";
 import UserRoutes from "./routes/user.routes.js";
 import { initGroupSocket } from "./scokets/groups.scokets.js";
 import { setupSwagger } from "./swagger_ui/swagger.js";
@@ -32,7 +33,7 @@ app.use(
 );
 app.use(
   cors({
-    origin: true,
+    origin: process.env.CORS_ORIGIN || true,
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   })
@@ -53,12 +54,17 @@ app.use("/v1", FriendsRouter);
 app.use("/v1", LikesRouter);
 app.use("/v1/groups", GroupRouter);
 app.use("/v1/group-messages", Gropmessage_Router);
+app.use("/v1/sparks", SparkRouter);
 
 app.use((err, req, res, next) => {
-  if (
-    err instanceof multer.MulterError ||
-    err.message === "Unsupported file type."
-  ) {
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "File exceeds the maximum allowed upload size limit."
+        : err.message;
+    return res.status(400).json({ success: false, message });
+  }
+  if (err?.message === "Unsupported file type.") {
     return res.status(400).json({ success: false, message: err.message });
   }
   next(err);

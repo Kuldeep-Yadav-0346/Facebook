@@ -11,7 +11,7 @@ const ensureLIKETable = async (pool) => {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       UNIQUE KEY unique_user_post_like (user_id, post_id),
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-      FOREIGN KEY (post_id) REFERENCES post(id) ON DELETE CASCADE
+      FOREIGN KEY (post_id) REFERENCES post(post_id) ON DELETE CASCADE
     )
   `);
 };
@@ -66,9 +66,10 @@ export const AllLikedpost = async (req, res) => {
 		await ensureLIKETable(pool);
 
 		const [likedPosts] = await pool.query(
-			`SELECT p.*, l.created_at AS liked_at 
+			`SELECT p.*, u.username, u.name, u.avatar_url, l.created_at AS liked_at 
        FROM \`like\` l
-       INNER JOIN post p ON l.post_id = p.id
+       INNER JOIN post p ON l.post_id = p.post_id
+       INNER JOIN users u ON p.user_id = u.id
        WHERE l.user_id = ?
        ORDER BY l.created_at DESC`,
 			[user_id],

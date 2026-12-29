@@ -457,10 +457,13 @@ export const HandleJoinRequest = async (req, res) => {
   }
 
   const pool = await DBconnection();
-  try {
-    await ensureGroupMemberTables(pool);
+  const conn = await pool.getConnection();
+  let transactionStarted = false;
 
-    const requesterRole = await getMemberRole(pool, groupId, requesterId);
+  try {
+    await ensureGroupMemberTables(conn);
+
+    const requesterRole = await getMemberRole(conn, groupId, requesterId);
     if (requesterRole !== "admin") {
       return res.status(403).json({
         success: false,
@@ -468,7 +471,7 @@ export const HandleJoinRequest = async (req, res) => {
       });
     }
 
-    const [requests] = await pool.query(
+    const [requests] = await conn.query(
       "SELECT * FROM `group_join_requests` WHERE id = ? AND group_id = ?",
       [requestId, groupId]
     );
@@ -487,33 +490,35 @@ export const HandleJoinRequest = async (req, res) => {
       });
     }
 
-    await pool.beginTransaction();
+    await conn.beginTransaction();
+    transactionStarted = true;
 
-    await pool.query(
+    await conn.query(
       "UPDATE `group_join_requests` SET status = ? WHERE id = ?",
       [status, requestId]
     );
 
     if (status === "approved") {
-      await pool.query(
+      await conn.query(
         "INSERT IGNORE INTO `group_members` (id, group_id, user_id, role) VALUES (?, ?, ?, 'member')",
         [crypto.randomUUID(), groupId, joinRequest.user_id]
       );
     }
 
-    await pool.commit();
+    await conn.commit();
+    transactionStarted = false;
 
     return res.status(200).json({
       success: true,
       message: `Join request ${status} successfully.`,
     });
   } catch (error) {
-    await pool.rollback();
+    if (transactionStarted) await conn.rollback();
     console.error("HandleJoinRequest Error:", error);
     return res
       .status(500)
       .json({ success: false, message: "Internal server error." });
   } finally {
-    if (pool.release) pool.release();
+    if (conn) conn.release();
   }
 };
